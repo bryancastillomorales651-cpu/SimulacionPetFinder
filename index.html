@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PETGO · Simulación de agentes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#EEF4F5;--sf:#fff;--ink:#10303A;--mu:#5B7580;--ln:#D3E1E5;--teal:#0B7A86;--amb:#F2A33A;--cor:#D8553F;--ok:#2E8B57;--on:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0C1A1F;--sf:#132a31;--ink:#E6F1F3;--mu:#93AEB6;--ln:#244048;--teal:#4CC3CF;--amb:#F5B85C;--cor:#F27A63;--ok:#5CC48A;--on:#0C1A1F;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0C1A1F;--sf:#132a31;--ink:#E6F1F3;--mu:#93AEB6;--ln:#244048;--teal:#4CC3CF;--amb:#F5B85C;--cor:#F27A63;--ok:#5CC48A;--on:#0C1A1F;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.7rem;margin:0 0 4px;font-weight:800}
+h2{font-size:1.05rem;margin:0 0 12px;font-weight:800}
+p.lead{color:var(--mu);margin:0 0 20px;max-width:70ch}
+.grid{display:grid;grid-template-columns:300px 1fr 320px;gap:16px;align-items:start}
+@media (max-width:980px){.grid{grid-template-columns:1fr}}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:16px}
+.card+.card{margin-top:16px}
+label{display:block;font-size:.85rem;font-weight:600;color:var(--mu);margin:10px 0 4px}
+select,button{font:inherit}
+select{width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1}
+button{cursor:pointer;border:1px solid var(--ln);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 12px;font-weight:600}
+button.on{background:var(--teal);color:var(--on);border-color:var(--teal)}
+button.go{width:100%;margin-top:14px;background:var(--amb);color:#10303A;border-color:var(--amb);font-weight:800;padding:12px}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fotos button{font-size:1.6rem;padding:6px;line-height:1.1}
+.fotos small{display:block;font-size:.68rem;font-weight:600;color:inherit}
+.net{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 110px}
+.node{border:2px solid var(--ln);border-radius:12px;padding:10px;background:var(--bg);transition:border-color .2s,background .2s}
+.node b{display:block;font-size:.9rem}
+.node span{font-size:.75rem;color:var(--mu)}
+.node.work{border-color:var(--amb);background:color-mix(in srgb,var(--amb) 18%,var(--sf))}
+.node.done{border-color:var(--ok)}
+.node.svc{border-style:dashed;padding:8px 10px}
+.log{height:250px;overflow:auto;font-size:.82rem;background:var(--bg);border-radius:10px;padding:10px;border:1px solid var(--ln)}
+.log div{padding:2px 0}
+.log i{font-style:normal;font-weight:800;color:var(--teal)}
+.log .err{color:var(--cor)}
+.log .okk{color:var(--ok);font-weight:600}
+.rep{border:1px solid var(--ln);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:.85rem}
+.rep .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tag{font-size:.72rem;font-weight:800;padding:2px 8px;border-radius:99px;color:var(--on)}
+.tag.p{background:var(--cor)}.tag.e{background:var(--teal)}
+.rep em{font-style:normal;color:var(--mu)}
+.rep button{padding:3px 8px;font-size:.75rem;margin-top:6px}
+.bar{height:8px;border-radius:4px;background:var(--ln);overflow:hidden;margin:2px 0 8px}
+.bar div{height:100%;background:var(--teal)}
+.cand{border:1px solid var(--ln);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:.85rem}
+.cand.win{border-color:var(--ok);border-width:2px}
+.push{border-radius:14px;padding:12px;background:var(--ink);color:var(--bg);margin-top:10px;font-size:.88rem}
+.push b{display:block;color:var(--amb)}
+.adm{border:2px solid var(--cor);border-radius:12px;padding:12px;margin-top:12px}
+.adm button{margin-right:6px}
+.muted{color:var(--mu);font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+<h1>PETGO · Cómo trabajan los agentes</h1>
+<p class="lead">Publica un reporte y mira cómo el Coordinador reparte el trabajo entre los agentes. Compara ubicación, características y foto, y avisa a ambas personas si hay una posible coincidencia.</p>
+<div class="grid">
+
+<section>
+<div class="card">
+<h2>1. Publicar reporte</h2>
+<div class="seg" id="rol"><button class="on" data-r="perdido">Soy dueño</button><button data-r="encontrado">Soy rescatista</button></div>
+<label for="esp">Especie</label><select id="esp"><option>Perro</option><option>Gato</option></select>
+<label for="col">Color</label><select id="col"><option>café</option><option>negro</option><option>gris</option><option>blanco</option></select>
+<label for="tam">Tamaño</label><select id="tam"><option>pequeño</option><option selected>mediano</option><option>grande</option></select>
+<label for="zona">Zona donde se vio</label><select id="zona"></select>
+<label>Foto</label><div class="fotos" id="fotos"></div>
+<button class="go" id="go">Publicar y activar agentes</button>
+</div>
+</section>
+
+<section>
+<div class="card">
+<h2>2. Agentes en acción</h2>
+<div class="net">
+<div class="row"><div class="node" id="AC"><b>Agente Coordinador</b><span>Recibe y reparte tareas</span></div></div>
+<div class="row">
+<div class="node" id="AR"><b>Reportes</b><span>Valida y guarda</span></div>
+<div class="node" id="ACO"><b>Coincidencias</b><span>Busca y compara</span></div>
+<div class="node" id="AN"><b>Notificaciones</b><span>Avisa a las personas</span></div>
+<div class="node" id="AM"><b>Moderación</b><span>Revisa denuncias</span></div>
+</div>
+<div class="row">
+<div class="node svc" id="BD"><b>Base de datos</b></div>
+<div class="node svc" id="IA"><b>Servicio de IA</b></div>
+<div class="node svc" id="PUSH"><b>Servicio push</b></div>
+</div>
+</div>
+<h2 style="margin-top:16px">Mensajes entre agentes</h2>
+<div class="log" id="log" aria-live="polite"></div>
+</div>
+<div class="card" id="res" hidden><h2>3. Resultado de coincidencias</h2><div id="resb"></div><div id="pushes"></div></div>
+<div class="adm" id="adm" hidden><b>Administrador</b><p class="muted" id="admt"></p><button class="on" id="ap">Aprobar reporte</button><button id="oc">Ocultar reporte</button></div>
+</section>
+
+<section>
+<div class="card">
+<h2>Base de datos de reportes</h2>
+<div id="db"></div>
+<p class="muted">Usa “Denunciar” para probar al Agente de Moderación.</p>
+</div>
+</section>
+
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ZONAS={"Centro":[0,0],"Col. Juárez":[.8,.5],"Norte":[0,3],"Sur":[-1,-3.5],"Poniente":[-4,1],"Oriente":[4,.5]};
+const FOTOS=[{id:'p1',e:'🐕',esp:'Perro',col:'café',t:'Orejas caídas'},{id:'p2',e:'🐶',esp:'Perro',col:'café',t:'Orejas paradas'},{id:'p3',e:'🐈',esp:'Gato',col:'gris',t:'Pelo corto'},{id:'p4',e:'🦮',esp:'Perro',col:'negro',t:'Collar rojo'},{id:'p5',e:'🐱',esp:'Gato',col:'negro',t:'Ojos verdes'},{id:'p6',e:'🐩',esp:'Perro',col:'blanco',t:'Pelo rizado'}];
+const TAMS=['pequeño','mediano','grande'],UMBRAL=.7;
+let db=[
+{id:1,tipo:'encontrado',autor:'Marta',esp:'Perro',col:'café',tam:'mediano',zona:'Centro',foto:'p1',estado:'activo'},
+{id:2,tipo:'perdido',autor:'Luis',esp:'Gato',col:'gris',tam:'pequeño',zona:'Norte',foto:'p3',estado:'activo'},
+{id:3,tipo:'encontrado',autor:'Ana',esp:'Perro',col:'negro',tam:'grande',zona:'Sur',foto:'p4',estado:'activo'},
+{id:4,tipo:'encontrado',autor:'Pedro',esp:'Perro',col:'café',tam:'mediano',zona:'Oriente',foto:'p2',estado:'activo'}];
+let rol='perdido',foto='p1',busy=false,nid=5,pend=null;
+Object.keys(ZONAS).forEach(z=>$('#zona').add(new Option(z)));$('#zona').value='Col. Juárez';
+function drawFotos(){$('#fotos').innerHTML=FOTOS.map(f=>`<button class="${f.id===foto?'on':''}" data-f="${f.id}" title="${f.esp} ${f.col}, ${f.t}">${f.e}<small>${f.t}</small></button>`).join('')}
+drawFotos();
+$('#fotos').onclick=e=>{const b=e.target.closest('button');if(b&&!busy){foto=b.dataset.f;drawFotos()}};
+$('#rol').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;rol=b.dataset.r;[...$('#rol').children].forEach(x=>x.classList.toggle('on',x===b))};
+function drawDB(){$('#db').innerHTML=db.map(r=>`<div class="rep"><div class="top"><b>#${r.id} ${r.esp} ${r.col}</b><span class="tag ${r.tipo[0]}">${r.tipo}</span></div><em>${r.tam} · ${r.zona} · ${r.autor}</em><br><em>Estado: ${r.estado}</em>${r.estado==='activo'?`<br><button data-d="${r.id}">Denunciar</button>`:''}</div>`).join('')}
+drawDB();
+function st(id,s){const n=$('#'+id);n.className='node'+(n.classList.contains('svc')?' svc':'')+(s?' '+s:'')}
+function log(a,b,m,c=''){const d=document.createElement('div');d.className=c;d.innerHTML=`<i>${a} → ${b}</i> ${m}`;$('#log').append(d);$('#log').scrollTop=1e9}
+async function work(id,ms=700){st(id,'work');await sleep(ms);st(id,'done')}
+function reset(){['AC','AR','ACO','AN','AM','BD','IA','PUSH'].forEach(i=>st(i,''));$('#log').innerHTML='';$('#res').hidden=true;$('#resb').innerHTML='';$('#pushes').innerHTML='';$('#adm').hidden=true}
+function dist(a,b){const p=ZONAS[a],q=ZONAS[b];return Math.hypot(p[0]-q[0],p[1]-q[1])}
+function sim(fa,fb){if(fa===fb)return .95;const a=FOTOS.find(f=>f.id===fa),b=FOTOS.find(f=>f.id===fb);return a.esp===b.esp?(a.col===b.col?.7:.35):.1}
+function score(n,r){const d=dist(n.zona,r.zona),u=Math.max(0,1-d/5);
+const c=n.esp!==r.esp?0:.55*(n.col===r.col?1:.2)+.45*(n.tam===r.tam?1:Math.abs(TAMS.indexOf(n.tam)-TAMS.indexOf(r.tam))===1?.5:0);
+const f=sim(n.foto,r.foto);return{d,u,c,f,t:.4*u+.3*c+.3*f}}
+const pc=x=>Math.round(x*100)+'%';
+$('#go').onclick=async()=>{if(busy)return;busy=true;$('#go').disabled=true;reset();
+const nuevo={id:nid,tipo:rol,autor:rol==='perdido'?'Tú (dueño)':'Tú (rescatista)',esp:$('#esp').value,col:$('#col').value,tam:$('#tam').value,zona:$('#zona').value,foto,estado:'activo'};
+const quien=rol==='perdido'?'Dueño':'Rescatista';
+log(quien,'Coordinador','Publica reporte de mascota '+(rol==='perdido'?'perdida':'encontrada'));await work('AC');
+log('Coordinador','Reportes','Validar reporte');await work('AR');
+const f=FOTOS.find(x=>x.id===foto);
+if(f.esp!==nuevo.esp){log('Reportes','Coordinador',`Reporte rechazado: la foto es de un ${f.esp.toLowerCase()} y elegiste ${nuevo.esp.toLowerCase()}. Corrige y publica de nuevo.`,'err');busy=false;$('#go').disabled=false;return}
+log('Reportes','Base de datos','Guarda reporte #'+nid);await work('BD',500);db.push(nuevo);nid++;drawDB();
+log('Reportes','Coordinador','Reporte válido y guardado','okk');
+log('Coordinador','Coincidencias','Buscar coincidencias');await work('ACO',500);
+const op=nuevo.tipo==='perdido'?'encontrado':'perdido';
+log('Coincidencias','Base de datos',`Lee reportes ${op}s cercanos (radio 5 km)`);await work('BD',500);
+const cands=db.filter(r=>r.id!==nuevo.id&&r.tipo===op&&r.estado==='activo'&&dist(r.zona,nuevo.zona)<=5);
+if(!cands.length){log('Coincidencias','Coordinador','No hay reportes cercanos para comparar. Tu reporte queda activo.');$('#res').hidden=false;$('#resb').innerHTML='<p class="muted">Sin candidatos. El sistema seguirá revisando cuando entren reportes nuevos.</p>';busy=false;$('#go').disabled=false;return}
+log('Coincidencias','Servicio de IA',`Compara fotos (${cands.length} candidatos)`);await work('IA',900);
+const res=cands.map(r=>({r,s:score(nuevo,r)})).sort((a,b)=>b.s.t-a.s.t);
+log('Coincidencias','Coordinador',`Mejor puntaje: ${pc(res[0].s.t)} con el reporte #${res[0].r.id}`);
+$('#res').hidden=false;
+$('#resb').innerHTML=`<p class="muted">Puntaje = 40% ubicación + 30% características + 30% foto. Se avisa desde ${pc(UMBRAL)}.</p>`+res.map((x,i)=>`<div class="cand ${i===0&&x.s.t>=UMBRAL?'win':''}"><b>#${x.r.id} ${x.r.esp} ${x.r.col} · ${x.r.zona}</b> — ${pc(x.s.t)}<div class="bar"><div style="width:${pc(x.s.t)}"></div></div>Ubicación ${pc(x.s.u)} (${x.s.d.toFixed(1)} km) · Características ${pc(x.s.c)} · Foto ${pc(x.s.f)}</div>`).join('');
+const w=res[0];
+if(w.s.t>=UMBRAL){log('Coordinador','Notificaciones','Avisar');await work('AN',500);
+log('Notificaciones','Servicio push','Envía alertas a ambas personas');await work('PUSH',700);
+const dueno=nuevo.tipo==='perdido'?nuevo.autor:w.r.autor,resc=nuevo.tipo==='perdido'?w.r.autor:nuevo.autor;
+$('#pushes').innerHTML=`<div class="push"><b>PETGO · Para ${dueno}</b>Posible coincidencia (${pc(w.s.t)}): alguien encontró un ${w.r.esp.toLowerCase()} ${w.r.col} cerca de ${w.r.zona}. Revisa la foto.</div><div class="push"><b>PETGO · Para ${resc}</b>La mascota que reportaste podría tener dueño: hay un reporte de pérdida (${pc(w.s.t)} de coincidencia).</div>`;
+log('Notificaciones','Coordinador','Alertas enviadas','okk')}
+else{log('Coordinador','Notificaciones','No avisar: ningún candidato llega al umbral','err');st('AN','');$('#pushes').innerHTML='<p class="muted">Ninguna coincidencia llegó al umbral. No se envió ninguna alerta.</p>'}
+busy=false;$('#go').disabled=false};
+$('#db').onclick=async e=>{const b=e.target.closest('[data-d]');if(!b||busy)return;busy=true;$('#go').disabled=true;reset();
+const r=db.find(x=>x.id==b.dataset.d);pend=r;
+log('Usuario','Coordinador',`Denuncia el reporte #${r.id}`);await work('AC');
+log('Coordinador','Moderación','Revisar denuncia');await work('AM');
+log('Moderación','Base de datos','Actualiza estado a “en revisión”');await work('BD',500);r.estado='en revisión';drawDB();
+log('Moderación','Administrador','Espera decisión','okk');$('#admt').textContent=`Reporte #${r.id} (${r.esp} ${r.col}, ${r.zona}) fue denunciado. Decide qué hacer.`;$('#adm').hidden=false;busy=false;$('#go').disabled=false};
+async function decide(ok){if(busy||!pend)return;busy=true;const r=pend;pend=null;$('#adm').hidden=true;
+log('Administrador','Coordinador',ok?'Decide aprobar el reporte':'Decide ocultar el reporte');await work('AC',500);
+log('Coordinador','Moderación','Aplicar decisión');await work('AM',500);
+log('Moderación','Base de datos','Actualiza estado');await work('BD',500);r.estado=ok?'activo':'oculto';drawDB();
+log('Moderación','Coordinador',ok?'Reporte activo de nuevo':'Reporte oculto: ya no entra en búsquedas','okk');busy=false}
+$('#ap').onclick=()=>decide(true);$('#oc').onclick=()=>decide(false);
+</script>
+</body>
+</html>
